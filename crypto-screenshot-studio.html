@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Screenshot Studio</title>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+h1 { text-align: center; color: #222; }
+nav { text-align: center; margin-bottom: 20px; }
+nav button { padding: 10px 15px; margin: 0 5px; cursor: pointer; }
+#studio { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+.form-section, .preview-section { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 3px 12px rgba(0,0,0,0.1); }
+.preview-box { border: 1px solid #ccc; border-radius: 12px; padding: 15px; margin-bottom: 15px; width: 300px; }
+.device { margin-bottom: 20px; text-align: center; border: 1px solid #000; border-radius: 15px; overflow: auto; }
+input, select { width: 100%; margin-bottom: 10px; padding: 5px; border-radius: 5px; }
+button { padding: 8px 12px; margin-top: 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>Crypto Screenshot Studio (Browser Only, Free)</h1>
+
+<nav>
+  <button onclick="switchTab('transactions')">Transactions</button>
+  <button onclick="switchTab('wallets')">Wallets</button>
+</nav>
+
+<div id="studio">
+
+  <!-- Transactions Tab -->
+  <div id="transactionsTab" class="tab-content">
+    <div class="form-section">
+      <h2>Create Transaction</h2>
+      <input placeholder="From Address" id="txFrom"/>
+      <input placeholder="To Address" id="txTo"/>
+      <input placeholder="Amount (USDT)" id="txAmount"/>
+      <select id="txStatus">
+        <option>Success</option>
+        <option>Pending</option>
+        <option>Failed</option>
+      </select>
+      <button onclick="updateTransactionPreview()">Update Preview</button>
+    </div>
+
+    <div class="preview-section">
+      <h2>Transaction Preview</h2>
+      <div id="txPreview" class="preview-box">
+        <p><strong>From:</strong> <span id="txFromVal">0xFromAddress</span></p>
+        <p><strong>To:</strong> <span id="txToVal">0xToAddress</span></p>
+        <p><strong>Amount:</strong> <span id="txAmountVal">100 USDT</span></p>
+        <p><strong>Status:</strong> <span id="txStatusVal">Success</span></p>
+      </div>
+
+      <h3>Device Previews</h3>
+      <div class="device" style="width: 430px; height: 932;">iPhone 17 Pro Max Preview<br/><div id="txDevice17"></div></div>
+      <div class="device" style="width: 430px; height: 932;">iPhone 14 Pro Max Preview<br/><div id="txDevice14"></div></div>
+      <div class="device" style="width: 430px; height: 932;">iPhone 13 Pro Max Preview<br/><div id="txDevice13"></div></div>
+      <div class="device" style="width: 375px; height: 667;">iPhone SE Preview<br/><div id="txDeviceSE"></div></div>
+
+      <button onclick="downloadTransactionScreenshot()">Download Screenshot</button>
+      <button onclick="downloadTransactionPDF()">Download PDF</button>
+    </div>
+  </div>
+
+  <!-- Wallets Tab -->
+  <div id="walletsTab" class="tab-content" style="display:none;">
+    <div class="form-section">
+      <h2>Create Wallet Page</h2>
+      <input placeholder="Wallet Name (BTC, ETH, USDT, TRX)" id="walletName"/>
+      <input placeholder="Address" id="walletAddress"/>
+      <input placeholder="Balance" id="walletBalance"/>
+      <button onclick="updateWalletPreview()">Update Preview</button>
+    </div>
+
+    <div class="preview-section">
+      <h2>Wallet Preview</h2>
+      <div id="walletPreview" class="preview-box">
+        <p><strong>Wallet:</strong> <span id="walletNameVal">BTC</span></p>
+        <p><strong>Address:</strong> <span id="walletAddressVal">0xWalletAddress</span></p>
+        <p><strong>Balance:</strong> <span id="walletBalanceVal">0.0</span></p>
+      </div>
+
+      <h3>Device Previews</h3>
+      <div class="device" style="width: 430px; height: 932;">iPhone 17 Pro Max Preview<br/><div id="walletDevice17"></div></div>
+      <div class="device" style="width: 430px; height: 932;">iPhone 14 Pro Max Preview<br/><div id="walletDevice14"></div></div>
+      <div class="device" style="width: 430px; height: 932;">iPhone 13 Pro Max Preview<br/><div id="walletDevice13"></div></div>
+      <div class="device" style="width: 375px; height: 667;">iPhone SE Preview<br/><div id="walletDeviceSE"></div></div>
+
+      <button onclick="downloadWalletScreenshot()">Download Screenshot</button>
+      <button onclick="downloadWalletPDF()">Download PDF</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Tab switching
+function switchTab(tab) {
+  document.getElementById('transactionsTab').style.display = tab === 'transactions' ? 'block' : 'none';
+  document.getElementById('walletsTab').style.display = tab === 'wallets' ? 'block' : 'none';
+}
+
+// Transaction functions
+function updateTransactionPreview() {
+  const from = document.getElementById('txFrom').value || '0xFromAddress';
+  const to = document.getElementById('txTo').value || '0xToAddress';
+  const amount = document.getElementById('txAmount').value || '100 USDT';
+  const status = document.getElementById('txStatus').value;
+
+  document.getElementById('txFromVal').innerText = from;
+  document.getElementById('txToVal').innerText = to;
+  document.getElementById('txAmountVal').innerText = amount;
+  document.getElementById('txStatusVal').innerText = status;
+
+  ['txDevice17','txDevice14','txDevice13','txDeviceSE'].forEach(id=>{
+    document.getElementById(id).innerHTML = document.getElementById('txPreview').innerHTML;
+  });
+}
+
+function downloadTransactionScreenshot() {
+  html2canvas(document.getElementById('txPreview')).then(canvas => {
+    const link = document.createElement('a');
+    link.download = 'transaction.png';
+    link.href = canvas.toDataURL();
+    link.click();
+  });
+}
+
+function downloadTransactionPDF() {
+  const { jsPDF } = window.jspdf;
+  html2canvas(document.getElementById('txPreview')).then(canvas => {
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF();
+    pdf.addImage(imgData, 'PNG', 10, 10, 180, 120);
+    pdf.save("transaction.pdf");
+  });
+}
+
+// Wallet functions
+function updateWalletPreview() {
+  const name = document.getElementById('walletName').value || 'BTC';
+  const address = document.getElementById('walletAddress').value || '0xWalletAddress';
+  const balance = document.getElementById('walletBalance').value || '0.0';
+
+  document.getElementById('walletNameVal').innerText = name;
+  document.getElementById('walletAddressVal').innerText = address;
+  document.getElementById('walletBalanceVal').innerText = balance;
+
+  ['walletDevice17','walletDevice14','walletDevice13','walletDeviceSE'].forEach(id=>{
+    document.getElementById(id).innerHTML = document.getElementById('walletPreview').innerHTML;
+  });
+}
+
+function downloadWalletScreenshot() {
+  html2canvas(document.getElementById('walletPreview')).then(canvas => {
+    const link = document.createElement('a');
+    link.download = 'wallet.png';
+    link.href = canvas.toDataURL();
+    link.click();
+  });
+}
+
+function downloadWalletPDF() {
+  const { jsPDF } = window.jspdf;
+  html2canvas(document.getElementById('walletPreview')).then(canvas => {
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF();
+    pdf.addImage(imgData, 'PNG', 10, 10, 180, 120);
+    pdf.save("wallet.pdf");
+  });
+}
+
+// Initialize previews
+updateTransactionPreview();
+updateWalletPreview();
+</script>
+
+</body>
+</html>
